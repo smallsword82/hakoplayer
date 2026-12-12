@@ -57,7 +57,8 @@ object Updater {
             val j = JSONObject(r.body?.string() ?: return@withContext null)
             val apk = j.optString("apk", "HakoPlayer.apk")
             Info(j.getLong("versionCode"), j.getString("versionName"), j.optString("notes"),
-                if (apk.startsWith("http")) apk else BASE + apk)
+                (if (apk.startsWith("http")) apk else BASE + apk) +
+                    (if (apk.contains("?")) "&" else "?") + "v=" + j.getLong("versionCode"))
         }
     }
 
@@ -118,6 +119,17 @@ object Updater {
                 }
             } catch (_: Exception) { false }
             if (!ok) { busy = false; dlg.dismiss(); toast(act, "İndirme başarısız, sonra tekrar deneyin"); return@launch }
+            // CDN önbelleği eski APK'yı vermiş olabilir: sürümü kurmadan önce doğrula
+            val got = withContext(Dispatchers.IO) {
+                @Suppress("DEPRECATION")
+                act.packageManager.getPackageArchiveInfo(file.path, 0)?.let {
+                    if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else it.versionCode.toLong()
+                }
+            }
+            if (got == null || got < info.code) {
+                busy = false; dlg.dismiss(); file.delete()
+                toast(act, "Eski dosya indi, birkaç dakika sonra tekrar deneyin"); return@launch
+            }
             tv.text = "Kuruluyor…"
             try { installWithOpenButton(act, file) }
             catch (_: Exception) {

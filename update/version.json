@@ -1,6 +1,6 @@
 {
-  "versionCode": 19,
-  "versionName": "2.3.8",
+  "versionCode": 20,
+  "versionName": "2.3.9",
   "apk": "HakoPlayer.apk",
-  "notes": "• Ses odağı: kanal/film açılınca araçtaki radyo ve diğer müzik uygulamaları durur"
+  "notes": "• Güncelleme daha güvenilir: yanlış dosya inerse kurulmadan uyarılır"
 }
