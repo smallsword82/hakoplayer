@@ -76,6 +76,11 @@ Dosya yoksa release APK debug anahtarıyla imzalanır (yalnızca test için).
 ## Kurulum
 `HakoPlayer-1.0.0.apk` dosyasını cihaza atıp açın ("Bilinmeyen kaynaklar" izni gerekir).
 TV box için: APK'yı USB belleğe atın veya "Downloader" uygulamasıyla indirin.
+Downloader'a yazılacak adres (her zaman en son sürüm):
+
+    https://github.com/smallsword82/hakoplayer-release/raw/main/HakoPlayer.apk
+
+Sürümler ayrıca [hakoplayer-release](https://github.com/smallsword82/hakoplayer-release) deposunda yayınlanır.
 
 ## Derleme
 Gereken: JDK 17 veya üzeri ve Android SDK (platform 35).

@@ -680,7 +680,17 @@ class HomeActivity : AppCompatActivity() {
             if (previewItem?.key == item.key && previewPlayer != null) goFullscreen(item) else startPreview(item)
             return
         }
+        if (item.kind == Kind.MOVIE) { openMovie(item); return }
         goFullscreen(item)
+    }
+
+    /** Film: önce detay paneli (özet, oyuncular, devam et); oynatma sırası şimdiden hazırlanır */
+    private fun openMovie(item: Item) {
+        releasePreview() // tek bağlantı hakkı olan hesaplarda film açılabilsin
+        val q = shown.filter { it.kind == Kind.MOVIE && it.url != null }
+        Session.queue = q.ifEmpty { listOf(item) }
+        Session.queueIndex = Session.queue.indexOfFirst { it.key == item.key }.coerceAtLeast(0)
+        startActivity(Intent(this, MovieActivity::class.java))
     }
 
     private fun toggleFav(item: Item, pos: Int) {

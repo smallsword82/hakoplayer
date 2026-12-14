@@ -1,0 +1,5 @@
+<resources>
+    <dimen name="movie_poster_w">110dp</dimen>
+    <dimen name="movie_poster_h">165dp</dimen>
+    <dimen name="movie_pad">16dp</dimen>
+</resources>

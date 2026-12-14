@@ -42,6 +42,7 @@
         <activity android:name=".SettingsActivity" />
         <activity android:name=".HomeActivity" android:windowSoftInputMode="stateHidden|adjustPan" />
         <activity android:name=".SeriesActivity" />
+        <activity android:name=".MovieActivity" />
         <activity android:name=".GuideActivity" />
         <activity
             android:name=".PlayerActivity"

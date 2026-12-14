@@ -83,6 +83,20 @@ object Sorts {
 data class EpgEntry(val title: String, val start: Long, val end: Long, val desc: String)
 
 data class Season(val number: String, val episodes: List<Item>)
+/** Film detayı (sağlayıcının get_vod_info yanıtı) */
+data class MovieInfo(
+    val plot: String = "",
+    val year: String = "",
+    val duration: String = "",
+    val genre: String = "",
+    val rating: String = "",
+    val director: String = "",
+    val cast: String = "",
+    val country: String = "",
+    val originalName: String = "",
+    val poster: String? = null,
+    val backdrop: String? = null,
+)
 data class SeriesInfo(val plot: String, val meta: String, val cover: String?, val seasons: List<Season>)
 
 /** Ekranlar arası paylaşılan oturum durumu */

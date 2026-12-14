@@ -130,6 +130,7 @@ interface Source {
     suspend fun categories(kind: Kind): List<Category>
     suspend fun items(kind: Kind): List<Item>
     suspend fun seriesInfo(item: Item): SeriesInfo? = null
+    suspend fun movieInfo(item: Item): MovieInfo? = null
     suspend fun shortEpg(item: Item): List<EpgEntry> = emptyList()
     /** Bir sonraki yüklemede sunucudan taze liste çeker */
     fun clearCache()
@@ -302,6 +303,40 @@ class XtreamSource(private val p: Playlist) : Source {
             info.optString("rating").let { if (it.isNotBlank()) "★ $it" else "" })
             .filter { it.isNotBlank() }.joinToString(" • ")
         SeriesInfo(info.optString("plot"), meta, info.optString("cover").ifBlank { item.logo }, seasons)
+    }
+
+    private val movieCache = object : LinkedHashMap<String, MovieInfo>(64, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, MovieInfo>?) = size > 100
+    }
+
+    override suspend fun movieInfo(item: Item): MovieInfo = withContext(Dispatchers.Default) {
+        synchronized(movieCache) { movieCache[item.id] }?.let { return@withContext it }
+        val o = JSONObject(Net.get("$api&action=get_vod_info&vod_id=${enc(item.id)}"))
+        val i = o.optJSONObject("info") ?: JSONObject()
+        fun s(vararg keys: String) = keys.asSequence().map { i.optString(it).trim() }
+            .firstOrNull { it.isNotEmpty() && it != "null" && it != "0" }.orEmpty()
+        val date = s("releasedate", "release_date", "releaseDate", "year")
+        val year = Regex("""(19|20)\d\d""").find(date)?.value ?: ""
+        val secs = i.optString("duration_secs").toIntOrNull() ?: 0
+        val dur = when {
+            secs > 0 -> (secs / 60).let { if (it >= 60) "${it / 60} sa ${it % 60} dk" else "$it dk" }
+            else -> s("duration").removeSuffix(":00").let { d ->
+                Regex("""^(\d+):(\d\d)$""").find(d)?.let { r ->
+                    val h = r.groupValues[1].toInt(); val mm = r.groupValues[2].toInt()
+                    if (h > 0) "$h sa $mm dk" else "$mm dk" } ?: d }
+        }
+        val bd = i.opt("backdrop_path").let { b ->
+            when (b) { is JSONArray -> if (b.length() > 0) b.optString(0) else ""; is String -> b; else -> "" }
+        }.trim().ifBlank { null }?.takeIf { it.startsWith("http") }
+        val rating = s("rating", "rating_5based").replace(',', '.').toDoubleOrNull()
+            ?.let { if (it > 0) String.format(java.util.Locale.US, "%.1f", it) else "" } ?: ""
+        val info = MovieInfo(
+            plot = s("plot", "description"), year = year, duration = dur, genre = s("genre"), rating = rating,
+            director = s("director"), cast = s("cast", "actors"), country = s("country"),
+            originalName = s("o_name", "original_name").takeIf { !it.equals(item.name, true) }.orEmpty(),
+            poster = s("cover_big", "movie_image").ifBlank { null } ?: item.logo, backdrop = bd)
+        synchronized(movieCache) { movieCache[item.id] = info }
+        info
     }
 
     override suspend fun shortEpg(item: Item): List<EpgEntry> {

@@ -1,6 +1,6 @@
 {
-  "versionCode": 20,
-  "versionName": "2.3.9",
+  "versionCode": 21,
+  "versionName": "2.4.0",
   "apk": "HakoPlayer.apk",
-  "notes": "• Güncelleme daha güvenilir: yanlış dosya inerse kurulmadan uyarılır"
+  "notes": "• Film detay paneli: özet, yıl, süre, tür, puan, yönetmen ve oyuncular; Devam et / Baştan başla\n• Güncellemeler artık hakoplayer-release deposundan da kontrol edilir"
 }

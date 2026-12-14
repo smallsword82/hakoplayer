@@ -15,6 +15,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -22,13 +24,20 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Kendini güncelleme: GitHub'daki update/version.json okunur, daha yeni sürüm varsa sorulur,
+ * Kendini güncelleme: GitHub'daki version.json dosyaları okunur, daha yeni sürüm varsa sorulur,
  * APK indirilip Android'in paket yükleyicisiyle kurulur (kullanıcı ekranda onaylar).
  */
 object Updater {
-    private const val BASE = "https://raw.githubusercontent.com/smallsword82/hakoplayer/main/update/"
+    /**
+     * İki kaynak denetlenir: ayrı APK deposu (hakoplayer-release) ve ana depodaki update/ klasörü.
+     * Hangisinde daha yeni sürüm varsa o kullanılır; biri erişilemezse (ör. gizli depo) diğeri yeterli.
+     */
+    private val SOURCES = listOf(
+        "https://raw.githubusercontent.com/smallsword82/hakoplayer-release/main/",
+        "https://raw.githubusercontent.com/smallsword82/hakoplayer/main/update/",
+    )
 
-    class Info(val code: Long, val name: String, val notes: String, val apk: String)
+    class Info(val code: Long, val name: String, val notes: String, val apks: List<String>)
 
     /** Uygulama açıkken otomatik denetim bir kez yapılır */
     private var autoChecked = false
@@ -50,16 +59,23 @@ object Updater {
         return if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
     }
 
-    private suspend fun fetch(): Info? = withContext(Dispatchers.IO) {
-        val req = Request.Builder().url(BASE + "version.json?t=" + System.currentTimeMillis() / 60_000).build()
-        Net.client.newCall(req).execute().use { r ->
-            if (!r.isSuccessful) return@withContext null
-            val j = JSONObject(r.body?.string() ?: return@withContext null)
+    private fun fetchOne(base: String): Info? {
+        val req = Request.Builder().url(base + "version.json?t=" + System.currentTimeMillis() / 60_000).build()
+        return Net.client.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) return null
+            val j = JSONObject(r.body?.string() ?: return null)
             val apk = j.optString("apk", "HakoPlayer.apk")
-            Info(j.getLong("versionCode"), j.getString("versionName"), j.optString("notes"),
-                (if (apk.startsWith("http")) apk else BASE + apk) +
-                    (if (apk.contains("?")) "&" else "?") + "v=" + j.getLong("versionCode"))
+            val code = j.getLong("versionCode")
+            Info(code, j.getString("versionName"), j.optString("notes"),
+                listOf((if (apk.startsWith("http")) apk else base + apk) + (if (apk.contains("?")) "&" else "?") + "v=" + code))
         }
+    }
+
+    /** Tüm kaynaklar paralel sorulur; en yeni sürüm seçilir, aynı sürümü sunan diğer kaynaklar yedek indirme adresi olur */
+    private suspend fun fetch(): Info? = withContext(Dispatchers.IO) {
+        val all = SOURCES.map { b -> async { try { fetchOne(b) } catch (_: Exception) { null } } }.awaitAll().filterNotNull()
+        val best = all.maxByOrNull { it.code } ?: return@withContext null
+        Info(best.code, best.name, best.notes, all.filter { it.code >= best.code }.flatMap { it.apks }.distinct())
     }
 
     /** manual = Ayarlar'dan basıldı: güncel olduğunu ya da hata olduğunu da söyler */
@@ -98,9 +114,11 @@ object Updater {
         val dlg = AlertDialog.Builder(act).setTitle("HakoPlayer ${info.name}").setView(tv).setCancelable(false).show()
         act.lifecycleScope.launch {
             val file = File(act.cacheDir, "update.apk")
-            val ok = try {
+            var ok = false
+            for (url in info.apks) {
+            ok = try {
                 withContext(Dispatchers.IO) {
-                    Net.client.newCall(Request.Builder().url(info.apk).build()).execute().use { r ->
+                    Net.client.newCall(Request.Builder().url(url).build()).execute().use { r ->
                         if (!r.isSuccessful) return@withContext false
                         val body = r.body ?: return@withContext false
                         val total = body.contentLength()
@@ -118,6 +136,8 @@ object Updater {
                     }
                 }
             } catch (_: Exception) { false }
+            if (ok) break // bu kaynak olmadıysa sıradakinden dene
+            }
             if (!ok) { busy = false; dlg.dismiss(); toast(act, "İndirme başarısız, sonra tekrar deneyin"); return@launch }
             // CDN önbelleği eski APK'yı vermiş olabilir: sürümü kurmadan önce doğrula
             val got = withContext(Dispatchers.IO) {
