@@ -503,7 +503,7 @@ class PlayerActivity : AppCompatActivity() {
                 "Ses biçimi bu cihazda çözülemiyor (${audio.first().getTrackFormat(0).sampleMimeType ?: "?"})"
             else -> return
         }
-        Toast.makeText(this, "🔇 $msg", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
     }
 
     private fun trackName(f: androidx.media3.common.Format, kind: String): String =
@@ -676,7 +676,7 @@ class PlayerActivity : AppCompatActivity() {
         barAudio?.apply {
             visibility = if (audio.sumOf { it.length } > 1) View.VISIBLE else View.GONE
             val cur = audio.flatMap { g -> (0 until g.length).filter { g.isTrackSelected(it) }.map { g.getTrackFormat(it) } }.firstOrNull()
-            text = "🔊  ${cur?.let { trackName(it, "Ses") } ?: "Ses"}"
+            text = Icons.text(context, R.drawable.ic_volume, cur?.let { trackName(it, "Ses") } ?: "Ses")
         }
         barText?.apply {
             visibility = if (subs.isNotEmpty()) View.VISIBLE else View.GONE
@@ -685,11 +685,11 @@ class PlayerActivity : AppCompatActivity() {
         barNext?.apply {
             val next = nextEpisode
             visibility = if (next != null) View.VISIBLE else View.GONE
-            text = "⏭  Sonraki bölüm"
+            text = Icons.text(context, R.drawable.ic_next, "Sonraki bölüm")
         }
         barSpeed?.apply {
             visibility = if (isLive) View.GONE else View.VISIBLE
-            text = "⏱  ${p?.playbackParameters?.speed ?: 1f}x"
+            text = Icons.text(context, R.drawable.ic_clock, "${p?.playbackParameters?.speed ?: 1f}x")
         }
     }
 

@@ -5,7 +5,7 @@ plugins {
 
 import java.util.Properties
 
-// Release imzasÄ±: proje kÃ¶kÃ¼nde keystore.properties varsa onu kullanÄ±r (git'e eklenmez)
+// Release imzası: proje kökünde keystore.properties varsa onu kullanır (git'e eklenmez)
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -19,8 +19,8 @@ android {
         applicationId = "com.hako.player"
         minSdk = 21
         targetSdk = 35
-        versionCode = 21
-        versionName = "2.4.0"
+        versionCode = 22
+        versionName = "2.4.1"
         // TV box ve telefonlar ARM: FFmpeg kütüphanesinin x86 kopyaları APK'ya girmesin
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
@@ -36,12 +36,12 @@ android {
 
     buildTypes {
         release {
-            // R8: kod kÃ¼Ã§Ã¼ltme + optimizasyon (daha kÃ¼Ã§Ã¼k ve hÄ±zlÄ± APK)
+            // R8: kod küçültme + optimizasyon (daha küçük ve hızlı APK)
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // keystore.properties yoksa (geliÅŸtirme) debug anahtarÄ±yla imzalanÄ±r
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Anahtar yoksa null kalır; aşağıdaki denetim release derlemesini durdurur
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {
@@ -69,4 +69,14 @@ dependencies {
     implementation("io.coil-kt:coil:2.7.0")
     implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
+}
+
+// Yanlış imzalı APK cihazlarda güncelleme olarak kurulamaz (2.3.8'de yaşandı):
+// anahtar yoksa release derlemesi debug imzasına düşmek yerine hata verip durur.
+gradle.taskGraph.whenReady {
+    val release = allTasks.any { it.project == project && it.name in setOf("packageRelease", "bundleRelease") }
+    val store = keystoreProps.getProperty("storeFile")?.let { rootProject.file(it) }
+    if (release && store?.exists() != true) throw GradleException(
+        "Release imza anahtarı bulunamadı. Proje köküne keystore.properties ve hako-release.keystore koyun " +
+        "(README: Release imzası). Deneme için: gradlew assembleDebug")
 }

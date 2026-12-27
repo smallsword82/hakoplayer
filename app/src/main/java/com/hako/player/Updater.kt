@@ -169,6 +169,7 @@ object Updater {
     @Suppress("DEPRECATION")
     private fun installWithOpenButton(act: AppCompatActivity, apk: File) {
         val uri = androidx.core.content.FileProvider.getUriForFile(act, act.packageName + ".files", apk)
+        AutoClose.hold = true
         act.startActivity(Intent(Intent.ACTION_INSTALL_PACKAGE).setData(uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true))
@@ -193,6 +194,7 @@ object Updater {
                 "Fire TV: Ayarlar › Benim Fire TV'm › Geliştirici seçenekleri › Bilinmeyen uygulamaları yükle › HakoPlayer")
             .setPositiveButton("İzin ekranını aç") { _, _ ->
                 try {
+                    AutoClose.hold = true
                     act.startActivity(Intent(AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${act.packageName}")))
                 } catch (_: Exception) { toast(act, "İzin ekranı açılamadı; ayarlardan elle verin") }
             }
@@ -209,6 +211,7 @@ object Updater {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     @Suppress("DEPRECATION")
                     val confirm = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
+                    AutoClose.hold = true
                     ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
                 PackageInstaller.STATUS_SUCCESS -> {}

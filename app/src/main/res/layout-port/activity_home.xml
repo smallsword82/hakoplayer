@@ -6,13 +6,13 @@
         android:background="@color/panel" android:scrollbars="none">
         <LinearLayout android:id="@+id/nav" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:orientation="horizontal" android:padding="6dp">
-            <TextView android:id="@+id/navLive" style="@style/NavBtn" android:text="📺 Canlı" />
-            <TextView android:id="@+id/navMovie" style="@style/NavBtn" android:text="🎬 Filmler" />
-            <TextView android:id="@+id/navSeries" style="@style/NavBtn" android:text="🎞 Diziler" />
-            <TextView android:id="@+id/navFav" style="@style/NavBtn" android:text="⭐ Favori" />
-            <TextView android:id="@+id/navRecent" style="@style/NavBtn" android:text="🕘 Son" />
-            <TextView android:id="@+id/navReload" style="@style/NavBtn" android:text="⟳" />
-            <TextView android:id="@+id/navBack" style="@style/NavBtn" android:text="⌂ Ana Sayfa" />
+            <com.hako.player.IconTextView android:id="@+id/navLive" style="@style/NavBtn" android:drawableStart="@drawable/ic_tv" android:text="Canlı" />
+            <com.hako.player.IconTextView android:id="@+id/navMovie" style="@style/NavBtn" android:drawableStart="@drawable/ic_movie" android:text="Filmler" />
+            <com.hako.player.IconTextView android:id="@+id/navSeries" style="@style/NavBtn" android:drawableStart="@drawable/ic_series" android:text="Diziler" />
+            <com.hako.player.IconTextView android:id="@+id/navFav" style="@style/NavBtn" android:drawableStart="@drawable/ic_star" android:text="Favori" />
+            <com.hako.player.IconTextView android:id="@+id/navRecent" style="@style/NavBtn" android:drawableStart="@drawable/ic_clock" android:text="Son" />
+            <com.hako.player.IconTextView android:id="@+id/navReload" style="@style/NavBtn" android:drawableStart="@drawable/ic_refresh" android:text="" />
+            <com.hako.player.IconTextView android:id="@+id/navBack" style="@style/NavBtn" android:drawableStart="@drawable/ic_home" android:text="Ana Sayfa" />
         </LinearLayout>
     </HorizontalScrollView>
     <TextView android:id="@+id/tvAccount" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -27,7 +27,8 @@
         <TextView android:id="@+id/tvTitle" android:layout_width="0dp" android:layout_weight="1"
             android:layout_height="wrap_content" android:textSize="16sp" android:textStyle="bold" android:singleLine="true" />
         <EditText android:id="@+id/etSearch" style="@style/Field" android:layout_width="160dp"
-            android:layout_marginTop="0dp" android:hint="🔍 Ara" android:imeOptions="actionSearch" />
+            android:layout_marginTop="0dp" android:hint="Ara" android:drawableStart="@drawable/ic_search"
+            android:drawablePadding="8dp" android:drawableTint="@color/muted" android:imeOptions="actionSearch" />
     </LinearLayout>
     <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:layout_gravity="center" android:visibility="gone" />

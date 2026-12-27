@@ -214,7 +214,7 @@ class SettingsActivity : AppCompatActivity() {
                     }.show()
             }
         }
-        row("PIN değiştir", { if (Settings.pinIsDefault) "⚠ Varsayılan PIN (0000) — değiştirin" else "Özel PIN ayarlı" }) {
+        row("PIN değiştir", { if (Settings.pinIsDefault) "Varsayılan PIN (0000) — değiştirin" else "Özel PIN ayarlı" }) {
             requirePin { changePin() }
         }
         row("Kilitleri şimdi kapat", { if (Parental.unlocked) "Kilitler şu an açık" else "Kilitli" }) {
@@ -265,7 +265,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun pickCategories(title: String, get: (String) -> Set<String>, save: (String, Set<String>) -> Unit) {
         val pl = Session.playlist; val src = Session.source
         if (pl == null || src == null) { Toast.makeText(this, "Önce bir liste yükleyin", Toast.LENGTH_SHORT).show(); return }
-        val kinds = arrayOf("📺 Canlı TV" to Kind.LIVE, "🎬 Filmler" to Kind.MOVIE, "🎞 Diziler" to Kind.SERIES)
+        val kinds = arrayOf("Canlı TV" to Kind.LIVE, "Filmler" to Kind.MOVIE, "Diziler" to Kind.SERIES)
         AlertDialog.Builder(this).setTitle("Hangi bölüm?")
             .setItems(kinds.map { it.first }.toTypedArray()) { _, w ->
                 val kind = kinds[w].second
@@ -367,7 +367,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun toggle(title: String, get: () -> Boolean, set: (Boolean) -> Unit) =
-        row(title, { if (get()) "✅ Açık" else "⬜ Kapalı" }) { set(!get()) }
+        row(title, { if (get()) "●  Açık" else "○  Kapalı" }) { set(!get()) }
 
     private fun <T> choice(title: String, options: List<Pair<String, T>>, get: () -> T, set: (T) -> Unit) =
         row(title, { options.firstOrNull { it.second == get() }?.first ?: "" }) {

@@ -92,8 +92,8 @@ class DashboardActivity : AppCompatActivity() {
                     }
                     else -> {
                         setCounts("—", "—", "—")
-                        tvStatus.text = if (store.playlists().isEmpty()) "Henüz liste yok. 📋 Listeler'den ekleyin."
-                        else "📋 Listeler'den bir liste seçin."
+                        tvStatus.text = if (store.playlists().isEmpty()) "Henüz liste yok. Listeler'den ekleyin."
+                        else "Listeler'den bir liste seçin."
                         updateHeader()
                     }
                 }
@@ -116,7 +116,7 @@ class DashboardActivity : AppCompatActivity() {
                 loadCounts()
                 pendingSection?.let { pendingSection = null; openSection(it) }
             } catch (e: Exception) {
-                tvStatus.text = "Bağlanılamadı: ${e.message ?: "hata"} — 📋 Listeler'den kontrol edin"
+                tvStatus.text = "Bağlanılamadı: ${e.message ?: "hata"} — Listeler'den kontrol edin"
                 setCounts("—", "—", "—")
                 if (pendingSection != null) {
                     pendingSection = null

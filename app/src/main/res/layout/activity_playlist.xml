@@ -26,7 +26,7 @@
                     android:text="Aboneliğiniz yok mu? Herkese açık ulusal kanalları tek tuşla açın." />
                 <Button android:id="@+id/btnFreeTr" style="@style/Btn" android:layout_width="match_parent"
                     android:layout_marginTop="10dp" android:textSize="17sp"
-                    android:text="📺 Ücretsiz Türk kanalları ekle" />
+                    android:text="Ücretsiz Türk kanalları ekle" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_marginTop="6dp" android:textColor="@color/muted" android:textSize="12sp"
                     android:text="Kaynak: iptv-org (üçüncü taraf açık liste)" />
@@ -68,8 +68,8 @@
         <LinearLayout android:id="@+id/qrPanel" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:gravity="center_horizontal" android:padding="24dp"
             android:background="@drawable/bg_panel" android:layout_marginTop="16dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="📱 Telefonla ekle" android:textSize="22sp" android:textStyle="bold" />
+            <com.hako.player.IconTextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:drawableStart="@drawable/ic_phone" android:text="Telefonla ekle" android:textSize="22sp" android:textStyle="bold" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:textColor="@color/muted" android:gravity="center" android:layout_marginTop="6dp"
                 android:text="QR kodu telefonunuzun kamerasıyla okutun, bilgileri telefondan girin." />

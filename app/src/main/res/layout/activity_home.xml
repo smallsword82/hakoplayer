@@ -7,7 +7,7 @@
     <LinearLayout android:id="@+id/nav" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical" android:background="@color/panel"
         android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp">
-        <TextView android:id="@+id/navBack" style="@style/TopTab" android:text="⌂" />
+        <com.hako.player.IconTextView android:id="@+id/navBack" style="@style/TopTab" android:drawableStart="@drawable/ic_home" android:text="" />
         <View style="@style/TabDivider" />
         <TextView android:id="@+id/navLive" style="@style/TopTab" android:text="Canlı TV" />
         <View style="@style/TabDivider" />
@@ -21,11 +21,12 @@
         <View style="@style/TabDivider" />
         <TextView android:id="@+id/navGuide" style="@style/TopTab" android:text="Rehber" />
         <EditText android:id="@+id/etSearch" style="@style/Field" android:layout_width="0dp" android:layout_weight="1"
-            android:layout_marginTop="0dp" android:layout_marginLeft="16dp" android:hint="🔍  Ara"
+            android:layout_marginTop="0dp" android:layout_marginLeft="16dp" android:hint="Ara" android:drawableStart="@drawable/ic_search"
+            android:drawablePadding="8dp" android:drawableTint="@color/muted"
             android:imeOptions="actionSearch" />
         <TextView android:id="@+id/navSort" style="@style/TopTab" android:layout_marginLeft="4dp" android:text="⇅ Sırala"
             android:paddingLeft="8dp" android:paddingRight="6dp" android:visibility="gone" />
-        <TextView android:id="@+id/navReload" style="@style/TopTab" android:layout_marginLeft="0dp" android:text="⟳"
+        <com.hako.player.IconTextView android:id="@+id/navReload" style="@style/TopTab" android:layout_marginLeft="0dp" android:drawableStart="@drawable/ic_refresh" android:text=""
             android:paddingLeft="6dp" android:paddingRight="8dp" />
         <TextView android:id="@+id/tvAccount" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginLeft="8dp" android:maxWidth="220dp" android:maxLines="3" android:ellipsize="end"

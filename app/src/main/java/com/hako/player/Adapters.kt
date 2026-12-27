@@ -39,7 +39,7 @@ class CategoryAdapter(
 
     override fun onBindViewHolder(h: VH, i: Int) {
         val c = items[i]
-        h.name.text = if (isLocked(c)) "🔒 ${c.name}" else c.name
+        h.name.text = if (isLocked(c)) Icons.text(h.name.context, R.drawable.ic_lock, c.name) else c.name
         h.count.text = if (c.count > 0) c.count.toString() else ""
         h.itemView.isSelected = c.id == selectedId
         h.itemView.setOnClickListener { onClick(c) }

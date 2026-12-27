@@ -190,6 +190,9 @@ object Parental {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
             hint = "PIN"
             setSingleLine()
+            // setSingleLine gizlemeyi kaldırıyor: rakamlar yine nokta olarak görünsün
+            transformationMethod = android.text.method.PasswordTransformationMethod.getInstance()
+            nextFocusDownId = android.R.id.button1 // aşağı tuşu Vazgeç'e değil Tamam'a gitsin
             textSize = 22f
             typeface = android.graphics.Typeface.DEFAULT // şifre alanının eş aralıklı yazı tipi yerine
             gravity = android.view.Gravity.CENTER
@@ -204,7 +207,7 @@ object Parental {
             addView(et, android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT))
         }
-        val d = AlertDialog.Builder(ctx).setTitle("🔒 $title").setView(box)
+        val d = AlertDialog.Builder(ctx).setIcon(R.drawable.ic_lock).setTitle(title).setView(box)
             .setPositiveButton("Tamam") { _, _ ->
                 val wait = Settings.pinLockRemaining()
                 when {
@@ -220,5 +223,16 @@ object Parental {
             .setNegativeButton("Vazgeç", null).create()
         d.show()
         et.requestFocus()
+        // 4. rakamdan sonra klavye kapanır ve Tamam seçili gelir: tek OK yeterli
+        et.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(t: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(t: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun afterTextChanged(t: android.text.Editable?) {
+                if (t?.length != 4) return
+                (ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                    .hideSoftInputFromWindow(et.windowToken, 0)
+                et.post { d.getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus() }
+            }
+        })
     }
 }

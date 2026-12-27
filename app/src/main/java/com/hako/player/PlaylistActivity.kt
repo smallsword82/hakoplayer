@@ -140,7 +140,7 @@ class PlaylistActivity : AppCompatActivity() {
         store.savePlaylist(p)
         runOnUiThread {
             renderSaved()
-            Toast.makeText(this, "📱 Telefondan liste eklendi: ${p.name}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Telefondan liste eklendi: ${p.name}", Toast.LENGTH_LONG).show()
             if (resumed) connect(p, save = false)
         }
         return true to "\"${p.name}\" listesi TV'ye eklendi ve açılıyor."
@@ -154,7 +154,8 @@ class PlaylistActivity : AppCompatActivity() {
         for (p in list) {
             val tv = TextView(this, null, 0, R.style.NavBtn).apply {
                 val active = Session.playlist?.id == p.id
-                text = "${if (active) "✅" else "▶"}  ${p.name}   (${if (p.type == "xtream") "Xtream" else "M3U"})"
+                text = Icons.text(context, if (active) R.drawable.ic_check else R.drawable.ic_play,
+                    "${p.name}   (${if (p.type == "xtream") "Xtream" else "M3U"})")
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 6 }
                 setOnClickListener { connect(p, save = false) }
@@ -186,7 +187,7 @@ class PlaylistActivity : AppCompatActivity() {
         panel.addView(freeBox, panel.indexOfChild(anchor) + if (list.isEmpty()) 0 else 1)
         val saved = FreeLists.findTr(list) != null
         findViewById<TextView>(R.id.btnFreeTr).text =
-            if (saved) "📺 Ücretsiz Türk kanallarını aç" else "📺 Ücretsiz Türk kanalları ekle"
+            if (saved) "Ücretsiz Türk kanallarını aç" else "Ücretsiz Türk kanalları ekle"
         findViewById<View>(R.id.tvFreeHint).visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
     }
 

@@ -4,8 +4,8 @@
     android:orientation="vertical"
     android:paddingLeft="40dp" android:paddingRight="40dp" android:paddingTop="22dp" android:paddingBottom="22dp">
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="⚙  Ayarlar" android:textSize="24sp" android:textStyle="bold"
+    <com.hako.player.IconTextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:drawableStart="@drawable/ic_settings" android:text="Ayarlar" android:textSize="24sp" android:textStyle="bold"
         android:paddingLeft="8dp" android:layout_marginBottom="14dp" />
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"

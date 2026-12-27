@@ -62,7 +62,7 @@ data class Item(
 
 /** Film/dizi listesi sıralaması: "server" | "rating" | "added" | "az" | "za" */
 object Sorts {
-    val options = listOf("Sunucu sırası" to "server", "★ Puana göre" to "rating", "🆕 Eklenme tarihine göre" to "added",
+    val options = listOf("Sunucu sırası" to "server", "★ Puana göre" to "rating", "Eklenme tarihine göre" to "added",
         "A'dan Z'ye" to "az", "Z'den A'ya" to "za")
 
     fun label(mode: String) = options.firstOrNull { it.second == mode }?.first ?: "Sunucu sırası"

@@ -39,7 +39,7 @@ class SeriesActivity : AppCompatActivity() {
             startActivity(Intent(this, PlayerActivity::class.java))
         }, { _, _ ->
             val added = store.toggleFav(pl.id, item)
-            android.widget.Toast.makeText(this, if (added) "⭐ Dizi favorilere eklendi" else "Favorilerden çıkarıldı",
+            android.widget.Toast.makeText(this, if (added) "Dizi favorilere eklendi" else "Favorilerden çıkarıldı",
                 android.widget.Toast.LENGTH_SHORT).show()
         })
         rvEps.layoutManager = LinearLayoutManager(this)

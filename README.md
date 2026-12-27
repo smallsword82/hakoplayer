@@ -71,7 +71,7 @@ storePassword=...
 keyAlias=hako
 keyPassword=...
 ```
-Dosya yoksa release APK debug anahtarıyla imzalanır (yalnızca test için).
+Anahtar yoksa release derlemesi hata verip durur: farklı anahtarla imzalı APK cihazlarda güncelleme olarak kurulamaz.
 
 ## Kurulum
 `HakoPlayer-1.0.0.apk` dosyasını cihaza atıp açın ("Bilinmeyen kaynaklar" izni gerekir).
@@ -88,6 +88,14 @@ Gereken: JDK 17 veya üzeri ve Android SDK (platform 35).
 ./gradlew assembleRelease
 ```
 Çıktı: `app/build/outputs/apk/release/app-release.apk`
+
+## Yayınlama
+Değişiklikleri commit ettikten sonra PowerShell'de tek komut:
+```
+.\yayinla.ps1 -Surum 2.4.1 -Notlar "İlk yenilik", "İkinci yenilik"
+```
+Test eder, derler, imzayı ve sürümü doğrular, `version.json`'ı günceller, iki depoya da push eder ve GitHub release oluşturur.
+Hiçbir şey yayınlamadan denemek için sona `-Deneme` ekleyin.
 
 ## Yayın öncesi yapılacaklar
 - Kendi imza anahtarınızı oluşturup `app/build.gradle.kts` içindeki release `signingConfig` ayarını değiştirin

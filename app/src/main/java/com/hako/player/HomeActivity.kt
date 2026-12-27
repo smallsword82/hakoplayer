@@ -223,7 +223,28 @@ class HomeActivity : AppCompatActivity() {
             }
             return true
         }
+        if (e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN && e.action == android.view.KeyEvent.ACTION_DOWN
+            && resources.configuration.orientation != Configuration.ORIENTATION_PORTRAIT
+            && listDown(if (rvCats.hasFocus()) rvCats else rvItems)) return true
         return super.dispatchKeyEvent(e)
+    }
+
+    /** Liste/ızgarada aşağı: son satırda seçim yerinde kalır, başka bölüme atlamaz. true = tuş burada işlendi */
+    private fun listDown(rv: RecyclerView): Boolean {
+        val pos = rv.focusedChild?.let { rv.getChildAdapterPosition(it) } ?: return false
+        val count = rv.adapter?.itemCount ?: 0
+        if (pos == RecyclerView.NO_POSITION || count == 0) return false
+        val span = (rv.layoutManager as? androidx.recyclerview.widget.GridLayoutManager)?.spanCount ?: 1
+        if (pos / span == (count - 1) / span) return true
+        val next = (pos + span).coerceAtMost(count - 1) // son satır eksikse son öğe
+        val v = rv.layoutManager?.findViewByPosition(next)
+        if (v != null && pos + span < count) return false
+        // Tuş basılı tutulunca sıradaki satır henüz çizilmemiş olabilir: önce getir, sonra seç
+        if (v != null) v.requestFocus() else {
+            rv.scrollToPosition(next)
+            rv.post { rv.layoutManager?.findViewByPosition(next)?.requestFocus() }
+        }
+        return true
     }
 
     private fun focusFirstItem(tries: Int) {
@@ -479,7 +500,7 @@ class HomeActivity : AppCompatActivity() {
                 // Son İzlenen: Tümü + Canlı TV / Filmler / Diziler (her biri ayrı, son 10 kayıt)
                 val visible = if (Parental.unlocked) allItems else allItems.filter { !Parental.isItemLocked(pl.id, it) }
                 val groups = LinkedHashMap<String, Pair<String, List<Item>>>()
-                val kinds = listOf(Kind.LIVE to "📺  Canlı TV", Kind.MOVIE to "🎬  Filmler", Kind.SERIES to "🎞  Diziler")
+                val kinds = listOf(Kind.LIVE to "Canlı TV", Kind.MOVIE to "Filmler", Kind.SERIES to "Diziler")
                 for ((k, label) in kinds) visible.filter { it.kind == k || (k == Kind.SERIES && it.kind == Kind.EPISODE) }
                     .takeIf { it.isNotEmpty() }?.let { groups["k:${k.name}"] = label to it }
                 byCat = groups.mapValues { it.value.second }
@@ -572,7 +593,7 @@ class HomeActivity : AppCompatActivity() {
             Settings.setLockedCats(pl.id, set)
             if (nowLocked) Parental.unlocked = false
             computeLocks(); applyFilter()
-            Toast.makeText(this, if (nowLocked) "🔒 ${c.name} kilitlendi" else "🔓 ${c.name} kilidi kaldırıldı", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, if (nowLocked) "${c.name} kilitlendi" else "${c.name} kilidi kaldırıldı", Toast.LENGTH_SHORT).show()
         }
         if (Parental.unlocked) doIt() else Parental.askPin(this, "Kategori kilidi") { computeLocks(); doIt() }
     }
@@ -696,7 +717,7 @@ class HomeActivity : AppCompatActivity() {
     private fun toggleFav(item: Item, pos: Int) {
         val added = store.toggleFav(pl.id, item)
         if (added) favKeys += item.key else favKeys -= item.key
-        Toast.makeText(this, if (added) "⭐ Favorilere eklendi" else "Favorilerden çıkarıldı", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (added) "Favorilere eklendi" else "Favorilerden çıkarıldı", Toast.LENGTH_SHORT).show()
         if (section == Section.FAV) showSection(Section.FAV)
         else if (pos >= 0) rvItems.adapter?.notifyItemChanged(pos)
         updatePreviewFav()

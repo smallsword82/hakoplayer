@@ -2,14 +2,18 @@ package com.hako.player
 
 import android.content.Context
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.LoadControl
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultAllocator
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 
@@ -51,10 +55,7 @@ object Players {
         // Takılmadan sonra yeniden başlamak için: başlangıcın iki katı, 1-3 sn arası
         val rebufferMs = if (live) (startMs * 2).coerceIn(1_000, 3_000) else 2_000
         val maxMs = Settings.bufferSec * 1_000
-        val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(minOf(15_000, maxMs), maxMs, startMs, rebufferMs)
-            .setPrioritizeTimeOverSizeThresholds(true)
-            .build()
+        val loadControl = AdaptiveLoadControl(minOf(15_000, maxMs), maxMs, startMs, rebufferMs)
         return ExoPlayer.Builder(ctx, renderers)
             .setLoadControl(loadControl)
             // Ses odağı istenir: araçtaki radyo/diğer müzik uygulaması durur, çıkınca geri döner
@@ -64,6 +65,48 @@ object Players {
             .setHandleAudioBecomingNoisy(true)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dsf, extractors))
             .build()
+            .also { if (live) it.addListener(StallListener(it, loadControl, rebufferMs)) }
+    }
+
+    /** Oynatma sırasında en az tamponu değiştirilebilen yükleme denetimi (yeniden bağlanma gerekmez) */
+    private class AdaptiveLoadControl(minMs: Int, maxMs: Int, startMs: Int, rebufferMs: Int) : DefaultLoadControl(
+        DefaultAllocator(true, C.DEFAULT_BUFFER_SEGMENT_SIZE), minMs, maxMs, startMs, rebufferMs,
+        DEFAULT_TARGET_BUFFER_BYTES, true, DEFAULT_BACK_BUFFER_DURATION_MS, DEFAULT_RETAIN_BACK_BUFFER_FROM_KEYFRAME
+    ) {
+        /** Ana iş parçacığında yazılır, oynatma iş parçacığında okunur */
+        @Volatile var floorMs = 0
+
+        override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean {
+            if (!super.shouldStartPlayback(parameters)) return false
+            // Büyük tampon yalnızca donmadan sonra beklenir; kanal açılışı en fazla 3 sn uzar
+            var needUs = (if (parameters.rebuffering) floorMs else minOf(floorMs, 3_000)) * 1_000L
+            // HLS canlı penceresinden uzun beklenmez (DefaultLoadControl ile aynı kural)
+            if (parameters.targetLiveOffsetUs != C.TIME_UNSET) needUs = minOf(needUs, parameters.targetLiveOffsetUs / 2)
+            return parameters.bufferedDurationUs / parameters.playbackSpeed >= needUs
+        }
+    }
+
+    private val stalls = StallTracker()
+
+    /** Oynarken tamponu boşalan (donan) kanalları sayar ve tamponu kanala göre ayarlar */
+    private class StallListener(val p: ExoPlayer, val lc: AdaptiveLoadControl, val baseMs: Int) : Player.Listener {
+        private var wasReady = false
+        private fun key() = p.currentMediaItem?.localConfiguration?.uri?.toString()
+
+        // Kanal değişimi, yeniden bağlanma ve sarma donma sayılmaz
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            wasReady = false
+            lc.floorMs = stalls.bufferMs(key())
+        }
+        override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) wasReady = false
+        }
+        override fun onPlaybackStateChanged(state: Int) {
+            if (state == Player.STATE_BUFFERING && wasReady && p.playWhenReady) key()?.let {
+                lc.floorMs = stalls.onStall(it, android.os.SystemClock.elapsedRealtime(), baseMs)
+            }
+            wasReady = state == Player.STATE_READY
+        }
     }
 
 
@@ -76,7 +119,7 @@ object Players {
     private val hlsChannels: MutableSet<String> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
 
     /** Yeni liste / yeni oturum: tüm kanallar yine MPEG-TS ile başlar */
-    fun resetFallback() = hlsChannels.clear()
+    fun resetFallback() { hlsChannels.clear(); stalls.clear() }
 
     private fun canFallback(url: String) = Settings.liveFormat == "auto" && Session.playlist?.type == "xtream" &&
         url.contains("/live/") && url.endsWith(".ts")
