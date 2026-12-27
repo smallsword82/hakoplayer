@@ -1,6 +1,6 @@
 {
-  "versionCode": 22,
-  "versionName": "2.4.1",
+  "versionCode": 23,
+  "versionName": "2.4.2",
   "apk": "HakoPlayer.apk",
-  "notes": "• Uygulamadan çıkınca arka planda da tamamen kapanır\n• Sık donan canlı kanallarda tampon kendiliğinden büyür\n• Yeni, daha net simgeler\n• Listenin sonunda aşağı tuşu başka bölüme atlamaz\n• Ebeveyn şifresi girilince \"Tamam\" düğmesi seçilir"
+  "notes": "• Kanal geçişi daha hızlı\n• Kanal değişirken ekran kararmaz, yükleniyor dairesi hemen çıkmaz\n• Sunucu kanalı reddederse hata yerine beklenir, izin çıkınca kanal açılır"
 }
