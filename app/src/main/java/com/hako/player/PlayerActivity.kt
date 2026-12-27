@@ -40,6 +40,8 @@ import java.util.Locale
 class PlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
     private lateinit var view: PlayerView
+    private lateinit var quiet: QuietSwitch
+    private var playing: Item? = null
     private lateinit var overlay: View
     private lateinit var tvError: TextView
     private lateinit var store: Store
@@ -110,6 +112,7 @@ class PlayerActivity : AppCompatActivity() {
         player = (adopted ?: Players.build(this, isLive)).also { p ->
             view.player = p
             p.addListener(playerListener)
+            quiet = QuietSwitch(view, if (isLive) 1500 else 400).also { it.attach(p) }
         }
         if (adopted != null) { Players.revive(adopted); play(reload = false) } else play()
     }
@@ -139,6 +142,8 @@ class PlayerActivity : AppCompatActivity() {
         handler.removeCallbacks(startPending)
         handler.removeCallbacks(retryRunnable)
         tvError.visibility = View.GONE
+        if (playing?.let { Parental.isAdultItem(it) } == true) quiet.dropFrame()
+        playing = item
         if (reload) {
             saveProgress()
             // Eski yayın setMediaItem ile hemen bırakılır (bağlantı kapanır); stop() çağrılmaz:
@@ -173,7 +178,7 @@ class PlayerActivity : AppCompatActivity() {
         if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
             p.seekToDefaultPosition(); p.prepare(); return
         }
-        if (retries < 3) {
+        if (retries < 3 && !(isLive && Players.refusedForGood(e))) {
             retries++
             // İlk tekrar hemen, sonrakiler artan bekleme ile
             handler.postDelayed(retryRunnable, if (retries == 1) 300L else 1000L * retries)
@@ -808,6 +813,7 @@ class PlayerActivity : AppCompatActivity() {
             // Geri ile önizlemeye dönülüyor: yayın kesilmeden önizlemede sürsün
             handler.removeCallbacksAndMessages(null)
             p.removeListener(playerListener)
+            quiet.detach(p)
             view.player = null
             player = null
             Players.give(p)

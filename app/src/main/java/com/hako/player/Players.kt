@@ -5,8 +5,10 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -14,6 +16,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.LoadControl
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultAllocator
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 
@@ -63,7 +67,8 @@ object Players {
                 .setUsage(androidx.media3.common.C.USAGE_MEDIA)
                 .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             .setHandleAudioBecomingNoisy(true)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dsf, extractors))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dsf, extractors)
+                .also { if (live) it.setLoadErrorHandlingPolicy(LiveRetryPolicy()) })
             .build()
             .also { if (live) it.addListener(StallListener(it, loadControl, rebufferMs)) }
     }
@@ -84,6 +89,31 @@ object Players {
             if (parameters.targetLiveOffsetUs != C.TIME_UNSET) needUs = minOf(needUs, parameters.targetLiveOffsetUs / 2)
             return parameters.bufferedDurationUs / parameters.playbackSpeed >= needUs
         }
+    }
+
+    /** Sunucu isteği reddetti (403): tek bağlantılı hesapta çoğunlukla önceki kanal hâlâ açık sayılıyor */
+    private fun refused(t: Throwable?) =
+        generateSequence(t) { it.cause }.any { it is HttpDataSource.InvalidResponseCodeException && it.responseCode == 403 }
+
+    /** Kanal bir dakika boyunca reddedildi: yeniden denemek anlamsız, hata gösterilir */
+    fun refusedForGood(e: PlaybackException) = refused(e)
+
+    /**
+     * Bazı sunucular kapatılan kanalı 10-45 sn daha açık sayıp yenisini reddeder. Hata göstermek yerine
+     * saniyede bir denenir; sunucu izin verir vermez kanal açılır. Diğer hatalarda Media3'ün davranışı geçerli.
+     */
+    private class LiveRetryPolicy : DefaultLoadErrorHandlingPolicy() {
+        private var firstAt = 0L
+
+        override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+            if (!refused(info.exception)) return if (info.errorCount > 3) C.TIME_UNSET else super.getRetryDelayMsFor(info)
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (info.errorCount == 1) firstAt = now
+            return if (now - firstAt > 60_000) C.TIME_UNSET else if (info.errorCount == 1) 300 else 1_000
+        }
+
+        // Ne zaman vazgeçileceğine getRetryDelayMsFor karar verir
+        override fun getMinimumLoadableRetryCount(dataType: Int) = Int.MAX_VALUE
     }
 
     private val stalls = StallTracker()

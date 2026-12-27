@@ -66,6 +66,7 @@ class HomeActivity : AppCompatActivity() {
     // Canlı TV önizleme (yalnızca yatay düzende var; dikeyde null)
     private var previewPanel: View? = null
     private var previewView: PlayerView? = null
+    private var quiet: QuietSwitch? = null
     private var previewPlayer: ExoPlayer? = null
     private var previewItem: Item? = null
     private var previewRetries = 0
@@ -122,6 +123,7 @@ class HomeActivity : AppCompatActivity() {
 
         previewPanel = findViewById(R.id.previewPanel)
         previewView = findViewById(R.id.previewView)
+        quiet = previewView?.let { QuietSwitch(it, 1500) }
         findViewById<View?>(R.id.previewBox)?.let { box ->
             // 16:9 önizleme alanı; panel genişleyince (Favoriler / Son İzlenen) altta EPG'ye yer kalsın
             box.addOnLayoutChangeListener { v, l, _, r, _, _, _, _, _ ->
@@ -285,7 +287,7 @@ class HomeActivity : AppCompatActivity() {
             if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 p.seekToDefaultPosition(); p.prepare(); return
             }
-            if (previewRetries < 2) {
+            if (previewRetries < 2 && !Players.refusedForGood(error)) {
                 previewRetries++
                 rvItems.postDelayed({ previewPlayer?.let { it.prepare(); it.playWhenReady = true } }, 800L * previewRetries)
                 return
@@ -303,6 +305,7 @@ class HomeActivity : AppCompatActivity() {
         return (adopt ?: Players.build(this, live = true)).also { p ->
             pv.player = p
             p.addListener(previewListener)
+            quiet?.attach(p)
             previewPlayer = p
             keepAwake(p.isPlaying) // devralınan oynatıcı zaten oynuyor olabilir
         }
@@ -312,6 +315,7 @@ class HomeActivity : AppCompatActivity() {
     private fun startPreview(item: Item, record: Boolean = true, adopt: ExoPlayer? = null) {
         val url = item.url ?: return
         val p = ensurePreviewPlayer(adopt) ?: return
+        if (previewItem?.let { Parental.isAdultItem(it) } == true) quiet?.dropFrame()
         previewItem = item
         previewRetries = 0
         listAdapter.activeKey = item.key
@@ -322,7 +326,7 @@ class HomeActivity : AppCompatActivity() {
 
         if (adopt != null) Players.revive(p) // yayın sürüyor: yeniden bağlanma yok
         else {
-            p.stop()
+            // stop() çağrılmaz: çözücü açık kalır, kanal daha hızlı açılır (eski bağlantı yine hemen kapanır)
             p.setMediaItem(Players.mediaItem(url))
             p.prepare()
             p.playWhenReady = true
@@ -376,7 +380,7 @@ class HomeActivity : AppCompatActivity() {
     /** Oynatıcıyı bırakır (bağlantı kapanır); önizlenen kanal hatırlanır */
     private fun releasePreview() {
         previewEpgJob?.cancel()
-        previewPlayer?.let { it.removeListener(previewListener); it.release() }
+        previewPlayer?.let { it.removeListener(previewListener); quiet?.detach(it); it.release() }
         previewPlayer = null
         previewView?.player = null
         keepAwake(false)
@@ -402,6 +406,7 @@ class HomeActivity : AppCompatActivity() {
             // Aynı kanal: oynatıcı tam ekrana devredilir, yayın kesilmez
             previewEpgJob?.cancel()
             p.removeListener(previewListener)
+            quiet?.detach(p)
             previewView?.player = null
             previewPlayer = null
             keepAwake(false)
