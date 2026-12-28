@@ -1,6 +1,6 @@
 {
-  "versionCode": 23,
-  "versionName": "2.4.2",
+  "versionCode": 24,
+  "versionName": "2.4.3",
   "apk": "HakoPlayer.apk",
-  "notes": "• Kanal geçişi daha hızlı\n• Kanal değişirken ekran kararmaz, yükleniyor dairesi hemen çıkmaz\n• Sunucu kanalı reddederse hata yerine beklenir, izin çıkınca kanal açılır"
+  "notes": "• Sunucu yanıt vermeyince kanal boş kalmaz, 3 dakikaya kadar kendiliğinden yeniden denenir\n• Beklerken ekranda bilgi yazısı çıkar"
 }
