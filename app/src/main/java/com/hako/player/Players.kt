@@ -5,7 +5,6 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
-import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
@@ -94,9 +93,6 @@ object Players {
     /** Sunucu isteği reddetti (403): tek bağlantılı hesapta çoğunlukla önceki kanal hâlâ açık sayılıyor */
     private fun refused(t: Throwable?) =
         generateSequence(t) { it.cause }.any { it is HttpDataSource.InvalidResponseCodeException && it.responseCode == 403 }
-
-    /** Kanal bir dakika boyunca reddedildi: yeniden denemek anlamsız, hata gösterilir */
-    fun refusedForGood(e: PlaybackException) = refused(e)
 
     /**
      * Bazı sunucular kapatılan kanalı 10-45 sn daha açık sayıp yenisini reddeder. Hata göstermek yerine

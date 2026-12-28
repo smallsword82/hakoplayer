@@ -69,7 +69,8 @@ class HomeActivity : AppCompatActivity() {
     private var quiet: QuietSwitch? = null
     private var previewPlayer: ExoPlayer? = null
     private var previewItem: Item? = null
-    private var previewRetries = 0
+    private val previewRetry = LiveRetry()
+    private val retryPreview = Runnable { previewPlayer?.let { it.prepare(); it.playWhenReady = true } }
     private var previewEpgJob: Job? = null
     private var resumePreview: Runnable? = null
     private var focusCatsOnLoad = false
@@ -276,7 +277,7 @@ class HomeActivity : AppCompatActivity() {
         override fun onIsPlayingChanged(isPlaying: Boolean) = keepAwake(isPlaying)
         override fun onPlaybackStateChanged(state: Int) {
             if (state == Player.STATE_READY) {
-                previewRetries = 0
+                previewRetry.reset()
                 findViewById<View>(R.id.tvPreviewMsg).visibility = View.GONE
             }
             // Sunucu bağlantıyı kesti: canlı yayına yeniden bağlan (görüntü donmasın)
@@ -287,9 +288,10 @@ class HomeActivity : AppCompatActivity() {
             if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 p.seekToDefaultPosition(); p.prepare(); return
             }
-            if (previewRetries < 2 && !Players.refusedForGood(error)) {
-                previewRetries++
-                rvItems.postDelayed({ previewPlayer?.let { it.prepare(); it.playWhenReady = true } }, 800L * previewRetries)
+            previewRetry.next(error)?.let { wait ->
+                if (previewRetry.slow) findViewById<TextView>(R.id.tvPreviewMsg).apply { text = LiveRetry.WAITING; visibility = View.VISIBLE }
+                rvItems.removeCallbacks(retryPreview)
+                rvItems.postDelayed(retryPreview, wait)
                 return
             }
             findViewById<TextView>(R.id.tvPreviewMsg).apply {
@@ -317,7 +319,8 @@ class HomeActivity : AppCompatActivity() {
         val p = ensurePreviewPlayer(adopt) ?: return
         if (previewItem?.let { Parental.isAdultItem(it) } == true) quiet?.dropFrame()
         previewItem = item
-        previewRetries = 0
+        previewRetry.reset()
+        rvItems.removeCallbacks(retryPreview)
         listAdapter.activeKey = item.key
         // Tam ekranda kanal değiştirme bu listeyi kullanır
         val q = shown.filter { it.kind == Kind.LIVE && it.url != null }
@@ -380,6 +383,7 @@ class HomeActivity : AppCompatActivity() {
     /** Oynatıcıyı bırakır (bağlantı kapanır); önizlenen kanal hatırlanır */
     private fun releasePreview() {
         previewEpgJob?.cancel()
+        rvItems.removeCallbacks(retryPreview)
         previewPlayer?.let { it.removeListener(previewListener); quiet?.detach(it); it.release() }
         previewPlayer = null
         previewView?.player = null

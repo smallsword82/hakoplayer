@@ -49,6 +49,7 @@ class PlayerActivity : AppCompatActivity() {
     private val hideOverlay = Runnable { overlay.visibility = View.GONE }
     private var epgJob: Job? = null
     private var retries = 0
+    private val liveRetry = LiveRetry()
     private var lastZapAt = 0L
     private val startPending = Runnable { play() }
     private val retryRunnable = Runnable { player?.let { it.prepare(); it.playWhenReady = true } }
@@ -121,7 +122,7 @@ class PlayerActivity : AppCompatActivity() {
         override fun onPlayerError(error: PlaybackException) = handleError(error)
         override fun onTracksChanged(tracks: Tracks) { refreshBottomBar(); checkAudio(tracks) }
         override fun onPlaybackStateChanged(state: Int) {
-            if (state == Player.STATE_READY) { retries = 0; tvError.visibility = View.GONE }
+            if (state == Player.STATE_READY) { retries = 0; liveRetry.reset(); tvError.visibility = View.GONE }
             // Bölüm bitti: iptal edilmediyse sonraki bölüm. Film bitince başka filme geçilmez.
             if (state == Player.STATE_ENDED && nextEpisode != null && !nextCancelled) playNextEpisode()
             // Sunucu bağlantıyı kesti: canlı yayına yeniden bağlan (görüntü donmasın)
@@ -141,6 +142,7 @@ class PlayerActivity : AppCompatActivity() {
         val p = player ?: return
         handler.removeCallbacks(startPending)
         handler.removeCallbacks(retryRunnable)
+        liveRetry.reset()
         tvError.visibility = View.GONE
         if (playing?.let { Parental.isAdultItem(it) } == true) quiet.dropFrame()
         playing = item
@@ -178,7 +180,13 @@ class PlayerActivity : AppCompatActivity() {
         if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
             p.seekToDefaultPosition(); p.prepare(); return
         }
-        if (retries < 3 && !(isLive && Players.refusedForGood(e))) {
+        if (isLive) liveRetry.next(e)?.let { wait ->
+            if (liveRetry.slow) { tvError.text = "${LiveRetry.WAITING}\n${current?.name ?: ""}"; tvError.visibility = View.VISIBLE }
+            handler.removeCallbacks(retryRunnable)
+            handler.postDelayed(retryRunnable, wait)
+            return
+        }
+        if (!isLive && retries < 3) {
             retries++
             // İlk tekrar hemen, sonrakiler artan bekleme ile
             handler.postDelayed(retryRunnable, if (retries == 1) 300L else 1000L * retries)
