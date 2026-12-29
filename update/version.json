@@ -1,6 +1,6 @@
 {
-  "versionCode": 24,
-  "versionName": "2.4.3",
+  "versionCode": 25,
+  "versionName": "2.5.0",
   "apk": "HakoPlayer.apk",
-  "notes": "• Sunucu yanıt vermeyince kanal boş kalmaz, 3 dakikaya kadar kendiliğinden yeniden denenir\n• Beklerken ekranda bilgi yazısı çıkar"
+  "notes": "• Telefon, tablet ve araç ekranında dokunarak kullanım\n• Canlı yayında yukarı/aşağı kaydırarak kanal değiştirme, sağa kaydırınca kanal listesi\n• Ayarlara Kullanım şekli seçeneği eklendi\n• Telefon dik tutulurken kanal listesinin açılmaması düzeltildi"
 }
