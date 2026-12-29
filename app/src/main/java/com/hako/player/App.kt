@@ -12,6 +12,7 @@ class App : Application(), ImageLoaderFactory {
         super.onCreate()
         Net.cacheDir = cacheDir
         Settings.init(this)
+        Ui.init(this)
         NavSounds.install(this)
         AutoClose.install(this)
         // Oynatıcı kayıtları yayın adresini (içinde kullanıcı adı/şifre) logcat'e yazabilir: kapat

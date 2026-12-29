@@ -34,6 +34,7 @@ class CategoryAdapter(
     override fun onCreateViewHolder(p: ViewGroup, t: Int): VH {
         val v = LayoutInflater.from(p.context).inflate(R.layout.item_category, p, false)
         if (horizontal) v.layoutParams = v.layoutParams.apply { width = ViewGroup.LayoutParams.WRAP_CONTENT }
+        if (!horizontal) Ui.roomy(v)
         return VH(v)
     }
 
@@ -82,6 +83,7 @@ class ItemAdapter(
 
     override fun onCreateViewHolder(p: ViewGroup, t: Int) = VH(
         LayoutInflater.from(p.context).inflate(if (grid) R.layout.item_poster else R.layout.item_channel, p, false)
+            .also { if (!grid) Ui.roomy(it) }
     )
 
     override fun onBindViewHolder(h: VH, i: Int) {

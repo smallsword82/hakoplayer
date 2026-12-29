@@ -81,6 +81,8 @@ class SettingsActivity : AppCompatActivity() {
     // ---------------- Bölümler ----------------
 
     private fun sectionGeneral() {
+        choice("Kullanım şekli", listOf("Otomatik (${Ui.autoName})" to "auto", "Dokunmatik (telefon, tablet, araç)" to "touch",
+            "Kumanda (TV)" to "tv"), { Settings.uiMode }) { Settings.uiMode = it }
         toggle("Açılışta son listeyi otomatik yükle", { Settings.autoLoad }) { Settings.autoLoad = it }
         row("Açılışta oynat", {
             when (Settings.startMode) {

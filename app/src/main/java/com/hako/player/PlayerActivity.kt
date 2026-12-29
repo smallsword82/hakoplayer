@@ -4,7 +4,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.GestureDetector
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -47,6 +49,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var store: Store
     private val handler = Handler(Looper.getMainLooper())
     private val hideOverlay = Runnable { overlay.visibility = View.GONE }
+    private var overlayUntil = 0L
     private var epgJob: Job? = null
     private var retries = 0
     private val liveRetry = LiveRetry()
@@ -92,6 +95,12 @@ class PlayerActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnPrev).setOnClickListener { zap(-1) }
         findViewById<View>(R.id.btnNext).setOnClickListener { zap(+1) }
         findViewById<View>(R.id.btnAspect).setOnClickListener { cycleResize() }
+        findViewById<View>(R.id.btnList).setOnClickListener { showChannelPanel() }
+        findViewById<View>(R.id.btnPanelCats).setOnClickListener { if (catsVisible) hidePanelCategories() else showPanelCategories() }
+        for (id in intArrayOf(R.id.btnPrev, R.id.btnNext, R.id.btnAspect, R.id.btnList)) findViewById<TextView>(id).let {
+            Ui.roomy(it, 56)
+            if (Ui.touch) { it.minWidth = (56 * resources.displayMetrics.density).toInt(); it.gravity = android.view.Gravity.CENTER }
+        }
         view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v ->
             if (v == View.VISIBLE) showOverlay(autoHide = false)
             else if (!isLive) overlay.visibility = View.GONE
@@ -99,7 +108,8 @@ class PlayerActivity : AppCompatActivity() {
                 // Canlı yayında Sağ ile açılan panel kapanınca tekrar devre dışı: yön tuşları kanal değiştirsin
                 handler.post { if (!panelVisible) view.useController = false }
                 handler.removeCallbacks(hideOverlay)
-                handler.postDelayed(hideOverlay, 1500)
+                // Panel açıkken kanal değiştiyse yeni kanalın adı kendi süresince kalsın
+                handler.postDelayed(hideOverlay, maxOf(1500L, overlayUntil - android.os.SystemClock.uptimeMillis()))
             }
         })
 
@@ -128,7 +138,7 @@ class PlayerActivity : AppCompatActivity() {
             // Sunucu bağlantıyı kesti: canlı yayına yeniden bağlan (görüntü donmasın)
             if (state == Player.STATE_ENDED && isLive) player?.let {
                 if (!Players.onLiveEnded(it, current?.url)) {
-                    tvError.text = "Yayın kesildi\n${current?.name ?: ""}\n\nYukarı/Aşağı ile kanal değiştirin"
+                    tvError.text = "Yayın kesildi\n${current?.name ?: ""}\n\n$zapHint"
                     tvError.visibility = View.VISIBLE
                 }
             }
@@ -192,7 +202,7 @@ class PlayerActivity : AppCompatActivity() {
             handler.postDelayed(retryRunnable, if (retries == 1) 300L else 1000L * retries)
             return
         }
-        tvError.text = "Oynatılamadı (${e.errorCodeName})\n${current?.name ?: ""}\n\nYukarı/Aşağı ile kanal değiştirin"
+        tvError.text = "Oynatılamadı (${e.errorCodeName})\n${current?.name ?: ""}\n\n$zapHint"
         tvError.visibility = View.VISIBLE
     }
 
@@ -253,12 +263,14 @@ class PlayerActivity : AppCompatActivity() {
         // Üst bardaki ◀ ▶ yalnızca canlı TV'de (kanal değiştirme); film/dizide sadece ad görünür
         val showZap = isLive && Session.queue.size > 1
         findViewById<View>(R.id.btnAspect).visibility = if (isLive) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.btnList).visibility = if (showZap && (Ui.touch || touched)) View.VISIBLE else View.GONE
         findViewById<View>(R.id.btnPrev).visibility = if (showZap) View.VISIBLE else View.GONE
         findViewById<View>(R.id.btnNext).visibility = if (showZap) View.VISIBLE else View.GONE
         // Bilgi çubuğu her açıldığında program bilgisi güncel saate göre yeniden alınır
         if (overlay.visibility != View.VISIBLE && item.kind == Kind.LIVE) loadEpg(item)
         overlay.visibility = View.VISIBLE
         handler.removeCallbacks(hideOverlay)
+        overlayUntil = if (autoHide) android.os.SystemClock.uptimeMillis() + 5000 else 0L
         if (autoHide) handler.postDelayed(hideOverlay, 5000)
     }
 
@@ -314,6 +326,7 @@ class PlayerActivity : AppCompatActivity() {
             handler.removeCallbacks(hideOverlay)
             view.hideController()
             view.useController = false
+            findViewById<View>(R.id.btnPanelCats).visibility = if (Ui.touch || touched) View.VISIBLE else View.GONE
             channelPanel.visibility = View.VISIBLE
             panelBack.isEnabled = true
         }
@@ -666,6 +679,7 @@ class PlayerActivity : AppCompatActivity() {
             setBackgroundResource(R.drawable.bg_item)
             isFocusable = true; isClickable = true
             setOnClickListener { onClick(it) }
+            Ui.roomy(this)
         }.also {
             bar.addView(it, bar.childCount, android.widget.LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -704,6 +718,78 @@ class PlayerActivity : AppCompatActivity() {
             visibility = if (isLive) View.GONE else View.VISIBLE
             text = Icons.text(context, R.drawable.ic_clock, "${p?.playbackParameters?.speed ?: 1f}x")
         }
+    }
+
+    // ---------- Dokunma (canlı yayın): dokun = düğmeler, yukarı/aşağı kaydır = kanal, sağa kaydır = kanal listesi ----------
+
+    /** Ekrana hiç dokunuldu mu: kumanda kullanımı seçili olsa da liste düğmeleri görünsün */
+    private var touched = false
+    private val zapHint get() = if (Ui.touch || touched) "Kanal değiştirmek için yukarı/aşağı kaydırın" else "Yukarı/Aşağı ile kanal değiştirin"
+
+    private val gestures by lazy {
+        GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapUp(e: MotionEvent) = onTap(e)
+            override fun onFling(a: MotionEvent?, b: MotionEvent, vx: Float, vy: Float) = a != null && onSwipe(a, b)
+        })
+    }
+
+    private fun MotionEvent.on(v: View): Boolean {
+        if (!v.isShown) return false
+        val loc = IntArray(2); v.getLocationInWindow(loc)
+        return x >= loc[0] && x < loc[0] + v.width && y >= loc[1] && y < loc[1] + v.height
+    }
+
+    /** @return true: dokunuş burada kullanıldı, alttaki düğmelere gitmez */
+    private fun onTap(e: MotionEvent): Boolean {
+        if (panelVisible) return if (e.on(channelPanel)) false else { hideChannelPanel(); true }
+        // Panel açıkken dokunuş oynatıcınındır (düğmeler; boş yer paneli kapatır)
+        if (!isLive || nextCardVisible || view.isControllerFullyVisible || e.on(overlay)) return false
+        showLiveController()
+        return true
+    }
+
+    private fun onSwipe(a: MotionEvent, b: MotionEvent): Boolean {
+        if (!isLive) return false
+        val dp = resources.displayMetrics.density
+        // Ekranın üst/alt kenarından başlayan hareket sistemindir (bildirim, gezinme çubuğu)
+        if (a.y < 24 * dp || a.y > window.decorView.height - 24 * dp) return false
+        val s = Swipe.of(b.x - a.x, b.y - a.y, 60 * dp) ?: return false
+        if (panelVisible) {
+            when (s) {
+                Swipe.LEFT -> if (catsVisible) hidePanelCategories() else hideChannelPanel()
+                Swipe.RIGHT -> if (!catsVisible) showPanelCategories()
+                else -> return false // liste kayar
+            }
+            return true
+        }
+        if (a.on(overlay)) return false
+        when (s) {
+            Swipe.UP -> zap(+1) // kumandadaki CH+ / CH- ile aynı yön
+            Swipe.DOWN -> zap(-1)
+            Swipe.RIGHT -> showChannelPanel()
+            Swipe.LEFT -> return false
+        }
+        return true
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) touched = true
+        if (panelVisible) bumpPanelTimer()
+        if (gestures.onTouchEvent(ev) && ev.actionMasked == MotionEvent.ACTION_UP) {
+            // Hareket kullanıldı: altındaki görünüm basılmış sayılmasın
+            val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
+            super.dispatchTouchEvent(cancel)
+            cancel.recycle()
+            return true
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    /** Canlı yayında oynatıcı paneli (oynat/duraklat, ses, altyazı); üst bilgi çubuğu da onunla gelir */
+    private fun showLiveController() {
+        view.useController = true
+        view.controllerShowTimeoutMs = 8000
+        view.showController()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -764,9 +850,7 @@ class PlayerActivity : AppCompatActivity() {
                 }
                 // Sağ: oynatıcı kontrol paneli (oynat/duraklat, ayarlar). Panel açıkken sağ/sol düğmeler arasında gezer.
                 KeyEvent.KEYCODE_DPAD_RIGHT -> if (isLive && controllerHidden) {
-                    view.useController = true
-                    view.controllerShowTimeoutMs = 8000
-                    view.showController()
+                    showLiveController()
                     view.post { view.findViewById<View>(androidx.media3.ui.R.id.exo_play_pause)?.requestFocus() }
                     return true
                 }

@@ -55,6 +55,8 @@ object Settings {
         }
         return ok
     }
+    /** Kullanım şekli: "auto" (cihaza göre) | "touch" (telefon, tablet, araç) | "tv" (kumanda), bkz. [Ui] */
+    var uiMode: String get() = str("ui_mode", "auto"); set(v) = put("ui_mode", v)
     /** Açılışta son listeyi otomatik yükle */
     var autoLoad: Boolean get() = bool("auto_load", true); set(v) = put("auto_load", v)
     /** Açılışta son izlenen kanalı otomatik oynat */

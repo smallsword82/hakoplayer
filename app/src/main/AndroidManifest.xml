@@ -27,8 +27,9 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true">
 
+        <!-- allowEmbedded: ekranlar başka uygulamanın penceresinde (araçta Yunus) açılabilsin; yoksa Android 10 ana ekrana atar -->
         <activity
-            android:name=".DashboardActivity"
+            android:name=".DashboardActivity" android:allowEmbedded="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -37,15 +38,15 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".PlaylistActivity"
+            android:name=".PlaylistActivity" android:allowEmbedded="true"
             android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".SettingsActivity" />
-        <activity android:name=".HomeActivity" android:windowSoftInputMode="stateHidden|adjustPan" />
-        <activity android:name=".SeriesActivity" />
-        <activity android:name=".MovieActivity" />
-        <activity android:name=".GuideActivity" />
+        <activity android:name=".SettingsActivity" android:allowEmbedded="true" />
+        <activity android:name=".HomeActivity" android:allowEmbedded="true" android:windowSoftInputMode="stateHidden|adjustPan" />
+        <activity android:name=".SeriesActivity" android:allowEmbedded="true" />
+        <activity android:name=".MovieActivity" android:allowEmbedded="true" />
+        <activity android:name=".GuideActivity" android:allowEmbedded="true" />
         <activity
-            android:name=".PlayerActivity"
+            android:name=".PlayerActivity" android:allowEmbedded="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:screenOrientation="sensorLandscape"
             android:theme="@style/PlayerTheme" />

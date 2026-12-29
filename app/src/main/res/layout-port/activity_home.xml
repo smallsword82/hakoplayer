@@ -11,6 +11,8 @@
             <com.hako.player.IconTextView android:id="@+id/navSeries" style="@style/NavBtn" android:drawableStart="@drawable/ic_series" android:text="Diziler" />
             <com.hako.player.IconTextView android:id="@+id/navFav" style="@style/NavBtn" android:drawableStart="@drawable/ic_star" android:text="Favori" />
             <com.hako.player.IconTextView android:id="@+id/navRecent" style="@style/NavBtn" android:drawableStart="@drawable/ic_clock" android:text="Son" />
+            <TextView android:id="@+id/navGuide" style="@style/NavBtn" android:text="Rehber" />
+            <TextView android:id="@+id/navSort" style="@style/NavBtn" android:text="⇅ Sırala" android:visibility="gone" />
             <com.hako.player.IconTextView android:id="@+id/navReload" style="@style/NavBtn" android:drawableStart="@drawable/ic_refresh" android:text="" />
             <com.hako.player.IconTextView android:id="@+id/navBack" style="@style/NavBtn" android:drawableStart="@drawable/ic_home" android:text="Ana Sayfa" />
         </LinearLayout>
