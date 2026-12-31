@@ -264,6 +264,7 @@ class PlayerActivity : AppCompatActivity() {
         val showZap = isLive && Session.queue.size > 1
         findViewById<View>(R.id.btnAspect).visibility = if (isLive) View.VISIBLE else View.GONE
         findViewById<View>(R.id.btnList).visibility = if (showZap && (Ui.touch || touched)) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.btnBack).visibility = if (Ui.touch || touched) View.VISIBLE else View.GONE
         findViewById<View>(R.id.btnPrev).visibility = if (showZap) View.VISIBLE else View.GONE
         findViewById<View>(R.id.btnNext).visibility = if (showZap) View.VISIBLE else View.GONE
         // Bilgi çubuğu her açıldığında program bilgisi güncel saate göre yeniden alınır

@@ -114,7 +114,10 @@ class HomeActivity : AppCompatActivity() {
         gridAdapter = ItemAdapter(true, fav, ::open, ::toggleFav)
 
         navIds.forEach { (sec, id) -> findViewById<View>(id).setOnClickListener { showSection(sec) } }
-        findViewById<View>(R.id.navBack).setOnClickListener { finish() } // ana sayfaya dön
+        findViewById<View>(R.id.navBack).let {
+            it.setOnClickListener { finish() } // ana sayfaya dön
+            if (Ui.touch) it.visibility = View.GONE // yerine Geri düğmesi görünür, ikisi aynı işi yapar
+        }
         findViewById<View>(R.id.navGuide).setOnClickListener { openGuide() }
         findViewById<View>(R.id.navSort).setOnClickListener { pickSort() }
         findViewById<View>(R.id.navReload).setOnClickListener {

@@ -7,6 +7,7 @@
     <LinearLayout android:id="@+id/nav" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical" android:background="@color/panel"
         android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+        <include layout="@layout/btn_back" />
         <com.hako.player.IconTextView android:id="@+id/navBack" style="@style/TopTab" android:drawableStart="@drawable/ic_home" android:text="" />
         <View style="@style/TabDivider" />
         <TextView android:id="@+id/navLive" style="@style/TopTab" android:text="Canlı TV" />

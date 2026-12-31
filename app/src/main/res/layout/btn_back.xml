@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dokunmatik kullanımda geri düğmesi: görünürlüğünü ve tıklamasını Ui.installBack yönetir. Kumandada gizli, odak almaz -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/btnBack" android:layout_width="48dp" android:layout_height="48dp"
+    android:background="@drawable/bg_item" android:src="@drawable/ic_back" android:scaleType="center"
+    android:contentDescription="Geri" android:clickable="true" android:focusable="false" android:visibility="gone" />

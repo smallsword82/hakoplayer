@@ -10,6 +10,7 @@
     <LinearLayout android:id="@+id/overlay" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_gravity="top" android:orientation="horizontal" android:gravity="center_vertical"
         android:background="@drawable/bg_overlay" android:padding="20dp" android:visibility="gone">
+        <include layout="@layout/btn_back" />
         <TextView android:id="@+id/btnPrev" style="@style/NavBtn" android:text="◀" android:textSize="22sp" />
         <ImageView android:id="@+id/ovLogo" android:layout_width="80dp" android:layout_height="50dp"
             android:scaleType="fitCenter" android:layout_marginLeft="8dp" />

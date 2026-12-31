@@ -7,6 +7,7 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical" android:background="@color/panel"
         android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="12dp" android:paddingBottom="12dp">
+        <include layout="@layout/btn_back" />
         <com.hako.player.IconTextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:drawableStart="@drawable/ic_calendar" android:text="Program Rehberi" android:textSize="20sp" android:textStyle="bold"
             android:textColor="@color/text" />

@@ -6,6 +6,7 @@
         android:background="@color/panel" android:scrollbars="none">
         <LinearLayout android:id="@+id/nav" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:orientation="horizontal" android:padding="6dp">
+            <include layout="@layout/btn_back" />
             <com.hako.player.IconTextView android:id="@+id/navLive" style="@style/NavBtn" android:drawableStart="@drawable/ic_tv" android:text="Canlı" />
             <com.hako.player.IconTextView android:id="@+id/navMovie" style="@style/NavBtn" android:drawableStart="@drawable/ic_movie" android:text="Filmler" />
             <com.hako.player.IconTextView android:id="@+id/navSeries" style="@style/NavBtn" android:drawableStart="@drawable/ic_series" android:text="Diziler" />
