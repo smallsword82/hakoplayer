@@ -1,6 +1,6 @@
 {
-  "versionCode": 25,
-  "versionName": "2.5.0",
+  "versionCode": 26,
+  "versionName": "2.5.1",
   "apk": "HakoPlayer.apk",
-  "notes": "• Telefon, tablet ve araç ekranında dokunarak kullanım\n• Canlı yayında yukarı/aşağı kaydırarak kanal değiştirme, sağa kaydırınca kanal listesi\n• Ayarlara Kullanım şekli seçeneği eklendi\n• Telefon dik tutulurken kanal listesinin açılmaması düzeltildi"
+  "notes": "• Telefon ve tablette her ekrana Geri düğmesi eklendi\n• Yeni Android sürümlerinde üst satırın saat ve bildirim çubuğunun altında kalması düzeltildi"
 }
